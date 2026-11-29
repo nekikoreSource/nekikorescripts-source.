@@ -400,5 +400,5 @@ makeCMD('disableinfjump', 'uninfjump', function(source, text)
 end)
 
 SendNotification('nekiko4', "neki's admin v7.4 loaded! your prefix: "..prefix)
-SendNotification('nekiko4', 'thanks for using my script! still WIP.')
+SendNotification('nekiko4', 'thanks for using my script! still WIP. [made by nekiko4]')
 SendNotification('nekiko4', 'according to /amountofcommands, i made ' ..cmds .." commands!")
