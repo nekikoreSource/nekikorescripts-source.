@@ -1,11 +1,14 @@
--- [![Reviewed on ScriptBlox](https://scriptblox.com/badge/Universal-Script-Nekis-admin-commands-238207)](https://scriptblox.com/script/Universal-Script-Nekis-admin-commands-238207)
 -- i have to write comments because im new to coding and i cant really find the things that does what i want
 -- all the things (do not copy)
 -- © 2026 nekikoreSource. All rights reserved.
 local Players = game:GetService('Players')
+local UIS = game:GetService('UserInputService')
+local infjumpenabled = false
 local banned1 = '\''
 local infjumpenabled = false
 local Player = Players.LocalPlayer
+local char = Player.Character
+local Humanoid = char:WaitForChild("Humanoid")
 local TextChatService = game:GetService('TextChatService')
 local StarterGui = game:GetService("StarterGui")
 local godmodeEnabled = false
@@ -97,13 +100,8 @@ local function addName(player)
 end
 
 -- main code (do not copy)
-local TP = Instance.new('TextChatCommand')
-TP.Name = 'TP'
-TP.PrimaryAlias = "tp"
-TP.Parent = TextChatService
-table.insert(commands, TP)
-TP.Triggered:Connect(function(OriginTextSource, UnFilteredText)
-    local target = UnFilteredText:sub(5)
+makeCMD('tp', 'TP', function(source, text)
+    local target = text:sub(4)
     local Target = Players:FindFirstChild(target)
 
     if not Target or not Target.Character then
@@ -378,8 +376,29 @@ makeCMDprimary('saveprefix', '!saveprefix', function(source, text)
         SendNotification('yes', 'saved as ' ..text:sub(13, 13))
     end
 end)
+makeCMD('ping', 'ping', function(source, text)
+    task.wait(2)
+    SendNotification('pong!', 'ping: ' ..game.Players.LocalPlayer:GetNetworkPing() * 1000)
+end)
+makeCMD('jump', 'forcejump', function(source, text)
+    Humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
+end)
+makeCMD('infjump', 'infjump', function(source, text)
+    infjumpenabled = true
+    UIS.InputBegan:Connect(function(input, IsTyping)
+        if infjumpenabled == true then
+            if input.KeyCode == Enum.KeyCode.Space then
+                if IsTyping == false then
+                    Humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
+                end
+            end
+        end
+    end)
+end)
+makeCMD('disableinfjump', 'uninfjump', function(source, text)
+    infjumpenabled = false
+end)
 
-
-local scriptver = 'v6.0'
-SendNotification('loader', "loaded neki's admin " ..scriptver .." !")
-SendNotification('loader', 'Your Saved prefix is: ' ..prefix)
+SendNotification('nekiko4', "neki's admin v7.4 loaded! your prefix: "..prefix)
+SendNotification('nekiko4', 'thanks for using my script! still WIP.')
+SendNotification('nekiko4', 'according to /amountofcommands, i made ' ..cmds .." commands!")
