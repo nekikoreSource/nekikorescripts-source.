@@ -1,7 +1,6 @@
 -- i have to write comments because im new to coding and i cant really find the things that does what i want
 -- all the things (do not copy)
 -- © 2026 nekikoreSource. All rights reserved.
-local commandsrightnow = 37
 local Players = game:GetService('Players')
 local TextChatService = game:GetService('TextChatService')
 local TeleportService = game:GetService("TeleportService")
