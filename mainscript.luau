@@ -1,237 +1,325 @@
--- i have to write comments because im new to coding and i cant really find the things that does what i want
--- all the things (do not copy)
--- © 2026 nekikoreSource. All rights reserved.
 local Players = game:GetService('Players')
-local TextChatService = game:GetService('TextChatService')
-local TeleportService = game:GetService("TeleportService")
+local TeleportService = game:GetService('TeleportService')
 local UIS = game:GetService('UserInputService')
-local SavedPos = 0.2090209
-local infjumpenabled = false
-local banned1 = '\''
-local infjumpenabled = false
-local infjumpconnection
+local StarterGui = game:GetService('StarterGui')
+local RunService = game:GetService('RunService')
+
 local Player = Players.LocalPlayer
-local char = Player.Character or Player.CharacterAdded:Wait()
-local Humanoid = char:WaitForChild("Humanoid")
-local TextChatService = game:GetService('TextChatService')
-local StarterGui = game:GetService("StarterGui")
+
+local prefix = '/'
+local cmds = 1
+local commands = {}
+local primaryCommands = {}
+local commandalias = {}
+
 local godmodeEnabled = false
 local flyenabled = false
-local RunService = game:GetService('RunService')
 local noclipEnabled = false
+local freezeenabled = false
+local infjumpenabled = false
+local espEnabled = false
+local nocollideEnabled = false
+
 local noclipconnection
 local noclipParts = {}
-local commandalias = {}
-local cmds = 1
-local root = (Player.Character or Player.CharacterAdded:Wait()):WaitForChild('HumanoidRootPart')
-local freezeenabled = false
-local freezepart
-local flyenabled = false
-local UserInputService = game:GetService('UserInputService')
-local prefix = '/'
---needed in commands (do not copy)
-
+local infjumpconnection
+local espConnections = {}
+local flyBody
+local flyConnection
+local infoGui
+local PosSaved
+local nocollideConnection
+local nocollideParts = {}
 
 local function SendNotification(title, text, dur)
-    StarterGui:SetCore('SendNotification', { -- ooh setcore new!!
-        Title = tostring(title),
-        Text = tostring(text),
-        Duration = tonumber(dur)
-    })
+    pcall(function()
+        StarterGui:SetCore('SendNotification', {
+            Title = tostring(title),
+            Text = tostring(text),
+            Duration = tonumber(dur) or 5
+        })
+    end)
 end
-status = isfile("nekis_admin/prefix/savedprefix.txt")
-if status == true then
-    prefix = readfile("nekis_admin/prefix/savedprefix.txt")
-else
-    writefile('nekis_admin/prefix/savedprefix.txt', '/')
-    prefix = '/'
-end
-local espEnabled = false
-local espConnections = {}
-local commands = {}
-local function makeCMD(name, alias, callback) -- make sure it isnt function(makecmd())
+
+pcall(function()
+    if not isfolder('nekis_admin') then
+        makefolder('nekis_admin')
+    end
+    if not isfolder('nekis_admin/prefix') then
+        makefolder('nekis_admin/prefix')
+    end
+    if isfile('nekis_admin/prefix/savedprefix.txt') then
+        local saved = readfile('nekis_admin/prefix/savedprefix.txt')
+        if #saved > 0 then
+            prefix = saved:sub(1, 1)
+        end
+    else
+        writefile('nekis_admin/prefix/savedprefix.txt', '/')
+    end
+end)
+
+local function makeCMD(name, alias, callback)
     SendNotification('LOADED COMMAND:', alias, 0.01)
     cmds = cmds + 1
     table.insert(commandalias, alias)
-    Player.Chatted:Connect(function(chatted)
-        local a = string.len(alias) + 1
-        if chatted:sub(2, a) == alias then
-            if chatted:sub(1, 1) == prefix then
-                SendNotification('commandManager', 'used command (' ..alias ..')')
-                callback(Player, chatted:sub(2))
-            end
-        end
-    end)
+    commands[alias:lower()] = callback
+    task.wait(0.05)
 end
+
 local function makeCMDprimary(name, alias, callback)
     SendNotification('LOADED COMMAND:', alias, 0.01)
     cmds = cmds + 1
     table.insert(commandalias, alias)
-    Player.Chatted:Connect(function(chatted)
-    aliaslen = string.len(tostring(alias))
-        if chatted:sub(1, aliaslen) == alias then
-            callback(Player, chatted)
-            SendNotification('commandManager', 'used command (' ..alias ..')')
-        end
-    end)
+    primaryCommands[alias:lower()] = callback
+    task.wait(0.05)
 end
+
+local function runCommand(text)
+    local firstWord = text:match('^%S+')
+    if not firstWord then
+        return
+    end
+
+    local primary = primaryCommands[firstWord:lower()]
+    if primary then
+        SendNotification('commandManager', 'used command (' .. firstWord .. ')')
+        task.spawn(primary, Player, text)
+        return
+    end
+
+    if text:sub(1, 1) ~= prefix then
+        return
+    end
+
+    local alias = firstWord:sub(2):lower()
+    local callback = commands[alias]
+    if callback then
+        SendNotification('commandManager', 'used command (' .. alias .. ')')
+        task.spawn(callback, Player, text:sub(2))
+    end
+end
+
 local function addName(player)
     local function OnChar(character)
         local head = character:WaitForChild('Head')
-        local billboard1 = Instance.new('BillboardGui') -- billboard for NameEsp (so i dont forget ofc)
-        billboard1.Name = "NT"
+        local billboard1 = Instance.new('BillboardGui')
+        billboard1.Name = 'NT'
         billboard1.Adornee = head
-        billboard1.StudsOffset = Vector3.new(0, 2, 0) -- this is studs so its not 0.2
-        billboard1.Size = UDim2.fromOffset(200, 50) -- btw for anyone wondering 1 is full screen
-        billboard1.AlwaysOnTop = true -- "true", "false" aren't strings.
+        billboard1.StudsOffset = Vector3.new(0, 2, 0)
+        billboard1.Size = UDim2.fromOffset(200, 50)
+        billboard1.AlwaysOnTop = true
         billboard1.Parent = head
 
         local label = Instance.new('TextLabel')
         label.Size = UDim2.fromScale(1, 1)
         label.Text = player.Name
-        label.BackgroundTransparency = 1 -- hide background
-        label.TextColor3 = Color3.fromRGB(255, 255, 255) -- white text
-        label.TextStrokeColor3 = Color3.fromRGB(0, 0, 0) -- black stroke
-        label.TextStrokeTransparency = 0 -- fully visible
-        label.TextScaled = true -- my friend told me to do this idk what this does pls tell me
+        label.BackgroundTransparency = 1
+        label.TextColor3 = Color3.fromRGB(255, 255, 255)
+        label.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
+        label.TextStrokeTransparency = 0
+        label.TextScaled = true
         label.Parent = billboard1
     end
 
     if player.Character then
-        OnChar(player.Character)
+        task.spawn(OnChar, player.Character)
     end
     table.insert(espConnections, player.CharacterAdded:Connect(OnChar))
 end
 
--- main code (do not copy)
+local function stopFly()
+    flyenabled = false
+    if flyConnection then
+        flyConnection:Disconnect()
+        flyConnection = nil
+    end
+    if flyBody then
+        flyBody:Destroy()
+        flyBody = nil
+    end
+    local hum = Player.Character and Player.Character:FindFirstChildOfClass('Humanoid')
+    if hum then
+        hum.PlatformStand = false
+    end
+end
+
+local function startNoCollide()
+    if nocollideEnabled then
+        return false
+    end
+    nocollideEnabled = true
+    nocollideConnection = RunService.Stepped:Connect(function()
+        for _, other in Players:GetPlayers() do
+            if other ~= Player and other.Character then
+                for _, part in other.Character:GetDescendants() do
+                    if part:IsA('BasePart') then
+                        if nocollideParts[part] == nil then
+                            nocollideParts[part] = part.CanCollide
+                        end
+                        part.CanCollide = false
+                    end
+                end
+            end
+        end
+    end)
+    return true
+end
+
+local function stopNoCollide()
+    if not nocollideEnabled then
+        return false
+    end
+    nocollideEnabled = false
+    if nocollideConnection then
+        nocollideConnection:Disconnect()
+        nocollideConnection = nil
+    end
+    for part, original in nocollideParts do
+        if part.Parent then
+            part.CanCollide = original
+        end
+    end
+    table.clear(nocollideParts)
+    return true
+end
+
 makeCMD('tp', 'TP', function(source, text)
-    local target = text:sub(4)
-    local Target = Players:FindFirstChild(target)
+    local Target = Players:FindFirstChild(text:sub(4))
 
     if not Target or not Target.Character then
         SendNotification('error', 'player not found')
         return
     end
 
-    local root = Player.Character:WaitForChild('HumanoidRootPart')
-    local targetRoot = Target.Character:WaitForChild("HumanoidRootPart")
+    local root = Player.Character and Player.Character:FindFirstChild('HumanoidRootPart')
+    local targetRoot = Target.Character:FindFirstChild('HumanoidRootPart')
+    if not root or not targetRoot then
+        SendNotification('error', 'character not loaded')
+        return
+    end
     root.CFrame = targetRoot.CFrame
 end)
-wait(0.05)
+
 makeCMD('nameesp', 'nameesp', function(source, text)
-    if espEnabled == true then
+    if espEnabled then
         SendNotification('error', 'you already have ESP enabled.')
-    else
-        espEnabled = true
-        for _, player in Players:GetPlayers() do
-            addName(player)
-        end
-        table.insert(espConnections, Players.PlayerAdded:Connect(addName))
+        return
     end
+    espEnabled = true
+    for _, player in Players:GetPlayers() do
+        addName(player)
+    end
+    table.insert(espConnections, Players.PlayerAdded:Connect(addName))
 end)
-wait(0.05)
+
 makeCMD('unnameesp', 'unnameesp', function(source, text)
     if not espEnabled then
         SendNotification('error', 'you have nameESP disabled. /nameesp to turn it on.')
-    else
-        espEnabled = false
+        return
+    end
+    espEnabled = false
 
-        for _, connection in espConnections do
-            connection:Disconnect()
-        end
-        table.clear(espConnections)
+    for _, connection in espConnections do
+        connection:Disconnect()
+    end
+    table.clear(espConnections)
 
-        for _, player in Players:GetPlayers() do
-            if player.Character then
-                local tag = player.Character:FindFirstChild('NT', true)
-                if tag then
-                    tag:Destroy()
-                end
+    for _, player in Players:GetPlayers() do
+        if player.Character then
+            local tag = player.Character:FindFirstChild('NT', true)
+            if tag then
+                tag:Destroy()
             end
         end
     end
 end)
-wait(0.05)
-makeCMD("godmode","godmode", function(source, text)
-    if godmodeEnabled == true then
-        SendNotification('error','godmode already enabled, you have to disable and re-enable it if you respawned.')
-    else
-        godmodeEnabled = true
-        SendNotification('be careful!', 'this godmode does not work in most of the games, but some games it works.')
-        local humanoid = Player.Character:WaitForChild("Humanoid")
-        humanoid.MaxHealth = 9999999999999999999999999999999999
-        humanoid.Health = 9999999999999999999999999999999999
+
+makeCMD('godmode', 'godmode', function(source, text)
+    if godmodeEnabled then
+        SendNotification('error', 'godmode already enabled, you have to disable and re-enable it if you respawned.')
+        return
     end
+    godmodeEnabled = true
+    SendNotification('be careful!', 'this godmode does not work in most of the games, but some games it works.')
+    local humanoid = Player.Character:WaitForChild('Humanoid')
+    humanoid.MaxHealth = 9999999999999999999999999999999999
+    humanoid.Health = 9999999999999999999999999999999999
 end)
-wait(0.05)
-makeCMD("Checkhealth", "checkhealth", function(source, text)
-    local humanoid = Player.Character:WaitForChild("Humanoid")
+
+makeCMD('Checkhealth', 'checkhealth', function(source, text)
+    local humanoid = Player.Character:WaitForChild('Humanoid')
     SendNotification('health', humanoid.Health)
 end)
-wait(0.05)
-makeCMD("ungodmode", "ungodmode", function(source, text)
+
+makeCMD('ungodmode', 'ungodmode', function(source, text)
     if not godmodeEnabled then
-        SendNotification('error','godmode already off')
-    else
-        godmodeEnabled = false
-        local humanoid = Player.Character:WaitForChild("Humanoid")
-        SendNotification('turned off godmode', 'godmode off')
-        humanoid.MaxHealth = 100
-        humanoid.Health = 100
+        SendNotification('error', 'godmode already off')
+        return
     end
+    godmodeEnabled = false
+    local humanoid = Player.Character:WaitForChild('Humanoid')
+    SendNotification('turned off godmode', 'godmode off')
+    humanoid.MaxHealth = 100
+    humanoid.Health = 100
 end)
-wait(0.05)
+
 makeCMD('noclip', 'noclip', function(source, text)
     if noclipEnabled then
         SendNotification('error', 'noclip already active')
-    else
-        SendNotification('noclip', 'noclip is now on.')
-        noclipEnabled = true
-        noclipconnection = RunService.Stepped:Connect(function()
-            local character = Player.Character
-            if character then
-                for _,part in character:GetDescendants() do
-                    if part:IsA('BasePart') then
-                        if noclipParts[part] == nil then
-                            noclipParts[part] = part.CanCollide
-                        end
-                        part.CanCollide = false
+        return
+    end
+    SendNotification('noclip', 'noclip is now on.')
+    noclipEnabled = true
+    noclipconnection = RunService.Stepped:Connect(function()
+        local character = Player.Character
+        if character then
+            for _, part in character:GetDescendants() do
+                if part:IsA('BasePart') then
+                    if noclipParts[part] == nil then
+                        noclipParts[part] = part.CanCollide
                     end
+                    part.CanCollide = false
                 end
             end
-        end)
-    end
-end)
-wait(0.05)
-makeCMD('unnoclip', 'unnoclip', function(source, text)
-    if noclipEnabled == false then
-        SendNotification('error','noclip already off.')
-    else
-        noclipEnabled = false
-        noclipconnection:Disconnect()
-        for part, original in noclipParts do
-            if part.Parent then
-                part.CanCollide = original
-            end
         end
-        table.clear(noclipParts)
-    end
+    end)
 end)
-wait(0.05)
+
+makeCMD('unnoclip', 'unnoclip', function(source, text)
+    if not noclipEnabled then
+        SendNotification('error', 'noclip already off.')
+        return
+    end
+    noclipEnabled = false
+    if noclipconnection then
+        noclipconnection:Disconnect()
+        noclipconnection = nil
+    end
+    for part, original in noclipParts do
+        if part.Parent then
+            part.CanCollide = original
+        end
+    end
+    table.clear(noclipParts)
+end)
+
 makeCMD('notification', 'notify', function(source, text)
     SendNotification('you said:', text:sub(8))
 end)
-wait(0.05)
+
 makeCMD('reset', 'die', function(source, text)
     SendNotification('may not work', 'in some games.')
-    game.Players.LocalPlayer.Character.Humanoid.Health = 0
+    local hum = Player.Character and Player.Character:FindFirstChildOfClass('Humanoid')
+    if hum then
+        hum.Health = 0
+    end
 end)
-wait(0.05)
+
 makeCMD('exit', 'quit', function(source, text)
     Player:Kick('quitted the game')
 end)
-wait(0.05)
-makeCMD('walkspeed', 'walkspeed', function(source, text) -- this took like solid 1 hour because i didnt know how to modify walkspeed and had to search devforums :C
+
+makeCMD('walkspeed', 'walkspeed', function(source, text)
     local speed = tonumber(text:sub(11))
     if not speed then
         SendNotification('error', 'use /walkspeed <number>')
@@ -239,8 +327,8 @@ makeCMD('walkspeed', 'walkspeed', function(source, text) -- this took like solid
     end
     Player.Character.Humanoid.WalkSpeed = speed
 end)
-wait(0.05)
-makeCMD('jumppower', 'jumppower', function(source, text) -- took like solid 20 minutes of trying to fix it but i remembered dead rails blocked jumppower change..
+
+makeCMD('jumppower', 'jumppower', function(source, text)
     local power = tonumber(text:sub(11))
     if not power then
         SendNotification('error', 'use /jumppower <number>')
@@ -249,36 +337,37 @@ makeCMD('jumppower', 'jumppower', function(source, text) -- took like solid 20 m
     Player.Character.Humanoid.UseJumpPower = true
     Player.Character.Humanoid.JumpPower = power
 end)
-wait(0.05)
+
 makeCMD('commands', 'amountofcommands', function(source, text)
     SendNotification('commands amount right now:', cmds)
 end)
-wait(0.05)
+
 makeCMD('freeze', 'freeze', function(source, text)
     if freezeenabled then
-        SendNotification('freeze already on', 'frreeze already on bro')
-    else
-        root = Player.Character:WaitForChild('HumanoidRootPart')
-        freezeenabled = true
-        freezepart = Instance.new('Part')
-        freezepart.Position = root.Position
-        freezepart.Transparency = 1
-        freezepart.CanTouch = false
-        while freezeenabled == true do
-            root.CFrame = freezepart.CFrame
-            wait(0.01)
+        SendNotification('freeze already on', 'freeze already on bro')
+        return
+    end
+    local root = Player.Character and Player.Character:FindFirstChild('HumanoidRootPart')
+    if not root then
+        SendNotification('error', 'character not loaded')
+        return
+    end
+    freezeenabled = true
+    local frozenCFrame = root.CFrame
+    while freezeenabled do
+        if not root.Parent then
+            freezeenabled = false
+            break
         end
+        root.CFrame = frozenCFrame
+        task.wait(0.01)
     end
 end)
-wait(0.05)
+
 makeCMD('disablefreeze', 'unfreeze', function(source, text)
     freezeenabled = false
-    if freezepart then
-        freezepart:Destroy()
-        freezepart = nil
-    end
 end)
-wait(0.05)
+
 makeCMD('executelua', 'executelua', function(source, text)
     local target_script = text:sub(12)
     local ok, err = pcall(function()
@@ -292,13 +381,13 @@ makeCMD('executelua', 'executelua', function(source, text)
         SendNotification('error', err)
     end
 end)
-wait(0.05)
+
 makeCMD('crash', 'crash', function(source, text)
     while true do
-    print('crasher')
+        print('crasher')
     end
 end)
-wait(0.05)
+
 makeCMD('Tp2coords', 'TpUsingVector3', function(source, text)
     local coords = text:sub(16):split(' ')
     local x, y, z = tonumber(coords[1]), tonumber(coords[2]), tonumber(coords[3])
@@ -306,14 +395,11 @@ makeCMD('Tp2coords', 'TpUsingVector3', function(source, text)
         SendNotification('error', 'use command TpUsingVector3 x y z')
         return
     end
-    local tpbrick = Instance.new('Part')
-    tpbrick.Position = Vector3.new(x, y, z)
-    tpbrick.CanCollide = false
-    Player.Character.HumanoidRootPart.CFrame = tpbrick.CFrame
-    tpbrick:Destroy()
+    if Player.Character then
+        Player.Character:PivotTo(CFrame.new(x, y, z))
+    end
 end)
-local infoGui
-wait(0.05)
+
 makeCMD('infoui', 'infoui', function()
     if infoGui then
         SendNotification('error', 'ui already open')
@@ -366,9 +452,8 @@ makeCMD('infoui', 'infoui', function()
         label.Parent = scroll
     end
 
-    SendNotification('info ui', 'hello. close this ui by saying "/disableui" in the chat.')
+    SendNotification('info ui', 'hello. close this ui by saying "' .. prefix .. 'disableui" in the chat.')
 end)
-wait(0.05)
 
 makeCMD('disableui', 'disableui', function()
     if infoGui then
@@ -378,41 +463,47 @@ makeCMD('disableui', 'disableui', function()
         SendNotification('error', 'no ui is open')
     end
 end)
-wait(0.05)
+
 makeCMDprimary('prefix', '!prefix', function(source, text)
-    if string.len(tostring(text:sub(9, 9))) == 0 then
+    local char = text:sub(9, 9)
+    if char == '' then
         SendNotification('error', 'prefix cannot be 0 letters.')
-    elseif text:sub(9, 9) == " " then
+    elseif char == ' ' then
         SendNotification('error', 'you cannot use those characters in a prefix.')
     else
-        prefix = text:sub(9, 9)
-        SendNotification('prefix', 'prefix is now:' ..prefix)
+        prefix = char
+        SendNotification('prefix', 'prefix is now: ' .. prefix)
     end
 end)
-wait(0.05)
+
 makeCMDprimary('saveprefix', '!saveprefix', function(source, text)
-    if text:sub(13, 13) == " " then
-        SendNotification('nope', 'cannot use those characters as a prefix.')
-    elseif string.len(tostring(text:sub(13, 13))) == 0 then
+    local char = text:sub(13, 13)
+    if char == '' then
         SendNotification('nope', 'cannot use empty as a prefix.')
+    elseif char == ' ' then
+        SendNotification('nope', 'cannot use those characters as a prefix.')
     else
-        writefile('nekis_admin/prefix/savedprefix.txt', text:sub(13, 13))
-        SendNotification('yes', 'saved as ' ..text:sub(13, 13))
+        local ok = pcall(writefile, 'nekis_admin/prefix/savedprefix.txt', char)
+        if ok then
+            SendNotification('yes', 'saved as ' .. char)
+        else
+            SendNotification('error', 'could not save the prefix.')
+        end
     end
 end)
-wait(0.05)
+
 makeCMD('ping', 'ping', function(source, text)
     task.wait(2)
-    SendNotification('pong!', 'ping: ' ..game.Players.LocalPlayer:GetNetworkPing() * 1000)
+    SendNotification('pong!', 'ping: ' .. math.floor(Player:GetNetworkPing() * 1000) .. ' ms')
 end)
-wait(0.05)
+
 makeCMD('jump', 'forcejump', function(source, text)
     local hum = Player.Character and Player.Character:FindFirstChildOfClass('Humanoid')
     if hum then
         hum:ChangeState(Enum.HumanoidStateType.Jumping)
     end
 end)
-wait(0.05)
+
 makeCMD('infjump', 'infjump', function(source, text)
     if infjumpenabled then
         SendNotification('error', 'infjump already on')
@@ -428,7 +519,7 @@ makeCMD('infjump', 'infjump', function(source, text)
         end
     end)
 end)
-wait(0.05)
+
 makeCMD('disableinfjump', 'uninfjump', function(source, text)
     infjumpenabled = false
     if infjumpconnection then
@@ -436,62 +527,69 @@ makeCMD('disableinfjump', 'uninfjump', function(source, text)
         infjumpconnection = nil
     end
 end)
-wait(0.05)
+
 makeCMD('SavePos', 'savepos', function(source, text)
     PosSaved = Player.Character:GetPivot()
     SendNotification('position saver', 'saved position, use loadpos to load the position you saved.')
 end)
-wait(0.05)
+
 makeCMD('loadpos', 'loadpos', function(source, text)
-    SendNotification('warning', 'you need to use savepos first, if you havent.')
     if not PosSaved then
-        SendNotification('error', 'you do not have any position saved.')
-    else
-        Player.Character:PivotTo(PosSaved)
-        SendNotification('teleported', 'teleported to ' ..tostring(PosSaved))
+        SendNotification('error', 'you do not have any position saved. use savepos first.')
+        return
     end
+    Player.Character:PivotTo(PosSaved)
+    SendNotification('teleported', 'teleported to ' .. tostring(PosSaved.Position))
 end)
-wait(0.05)
+
 makeCMD('getuserid', 'getuserid', function(source, text)
-    user = text:sub(11)
-    SendNotification('info', 'username = ' ..user)
-    userid = Players:GetUserIdFromNameAsync(tostring(user))
-    setclipboard(userid)
-    SendNotification('userid', user .."'s userid is the following: " ..userid .." and is copied in your clipboard.")
+    local user = text:sub(11)
+    SendNotification('info', 'username = ' .. user)
+    local ok, userid = pcall(function()
+        return Players:GetUserIdFromNameAsync(user)
+    end)
+    if not ok then
+        SendNotification('error', 'user not found')
+        return
+    end
+    pcall(setclipboard, tostring(userid))
+    SendNotification('userid', user .. "'s userid is the following: " .. userid .. ' and is copied in your clipboard.')
 end)
-wait(0.05)
+
 makeCMD('discord', 'linkcommunityserver', function(source, text)
-    setclipboard('https://discord.gg/3yMRZjHVBg')
+    pcall(setclipboard, 'https://discord.gg/3yMRZjHVBg')
     SendNotification('discord', 'discord server link copied!')
 end)
-wait(0.05)
+
 makeCMD('devs', 'scriptdev', function(source, text)
     SendNotification('devs', 'current dev is me and me only. join the community server if you want to help in developing this script!')
 end)
-wait(0.05)
--- from here, is V8.0, 4 new commands.
+
 makeCMD('joingameid', 'joingameid', function(source, text)
-    local gameid = text:sub(12)
+    local gameid = tonumber(text:sub(12))
+    if not gameid then
+        SendNotification('error', 'use joingameid <number>')
+        return
+    end
     TeleportService:Teleport(gameid)
 end)
-wait(0.05)
+
 makeCMD('rejoin', 'rejoin', function(source, text)
-    local JID = game.JobId
-    local PID = game.PlaceId
-    TeleportService:TeleportToPlaceInstance(PID, JID, Player)
+    TeleportService:TeleportToPlaceInstance(game.PlaceId, game.JobId, Player)
 end)
-wait(0.05)
+
 makeCMD('day', 'day', function(source, text)
     game.Lighting.ClockTime = 12
 end)
-wait(0.05)
+
 makeCMD('night', 'night', function(source, text)
     game.Lighting.ClockTime = 0
 end)
---from here, is V9.1. 4 new commands.
+
 makeCMD('print', 'print', function(source, text)
     print(text:sub(7))
 end)
+
 makeCMD('clientDMG', 'damage', function(source, text)
     local amount = tonumber(text:sub(8))
     if not amount then
@@ -501,23 +599,7 @@ makeCMD('clientDMG', 'damage', function(source, text)
     Player.Character.Humanoid.Health = Player.Character.Humanoid.Health - amount
     SendNotification('damaged', 'damage is on client-side, others might not see if the game has anticheat.')
 end)
-local flyBody
-local flyConnection
-local function stopFly()
-    flyenabled = false
-    if flyConnection then
-        flyConnection:Disconnect()
-        flyConnection = nil
-    end
-    if flyBody then
-        flyBody:Destroy()
-        flyBody = nil
-    end
-    local hum = Player.Character and Player.Character:FindFirstChildOfClass('Humanoid')
-    if hum then
-        hum.PlatformStand = false
-    end
-end
+
 makeCMD('fly', 'fly', function(source, text)
     if flyenabled then
         SendNotification('already enabled', 'already enabled.')
@@ -579,6 +661,7 @@ makeCMD('fly', 'fly', function(source, text)
         flyBody.Velocity = FlyD * FlySpeed
     end)
 end)
+
 makeCMD('disablefly', 'unfly', function(source, text)
     if not flyenabled then
         SendNotification('error', 'fly is not on')
@@ -586,18 +669,71 @@ makeCMD('disablefly', 'unfly', function(source, text)
     end
     stopFly()
 end)
-SendNotification('script loader..', 'waiting for the script loading to finish just in case..')
-wait(0.5)
 
-local waitconnection
-waitconnection = RunService.Heartbeat:Connect(function(dt)
-    if cmds == 41 then -- UPDATEEE
-        waitconnection:Disconnect()
+makeCMD('antifling', 'antifling', function(source, text)
+    if startNoCollide() then
+        SendNotification('antifling', 'antifling is now on.')
     else
-        SendNotification('command did not fully load', 'waiting for the script to fully load..')
-        wait(1)
+        SendNotification('error', 'antifling already on')
     end
 end)
-SendNotification('nekiko4', "neki's admin v10.4 loaded! your prefix: "..prefix)
+
+makeCMD('nocollisionothers', 'nocollisionothers', function(source, text)
+    if startNoCollide() then
+        SendNotification('nocollision', 'other players no longer collide with you.')
+    else
+        SendNotification('error', 'already on')
+    end
+end)
+
+makeCMD('unantifling', 'unantifling', function(source, text)
+    if stopNoCollide() then
+        SendNotification('antifling', 'antifling is now off.')
+    else
+        SendNotification('error', 'antifling already off')
+    end
+end)
+
+makeCMD('collisionothers', 'collisionothers', function(source, text)
+    if stopNoCollide() then
+        SendNotification('collision', 'other players collide with you again.')
+    else
+        SendNotification('error', 'already off')
+    end
+end)
+Player.Chatted:Connect(runCommand)
+
+local cmdbar2S = Instance.new('ScreenGui')
+cmdbar2S.Name = 'CmdBar'
+cmdbar2S.ResetOnSpawn = false
+cmdbar2S.Parent = Player:WaitForChild('PlayerGui')
+
+local cmdbar2Frame = Instance.new('Frame')
+cmdbar2Frame.AnchorPoint = Vector2.new(0.5, 1)
+cmdbar2Frame.Position = UDim2.new(0.5, 0, 1, -20)
+cmdbar2Frame.Size = UDim2.fromOffset(400, 40)
+cmdbar2Frame.BorderColor3 = Color3.fromRGB(255, 0, 0)
+cmdbar2Frame.BackgroundColor3 = Color3.fromRGB(100, 100, 100)
+cmdbar2Frame.BackgroundTransparency = 0.5
+cmdbar2Frame.Parent = cmdbar2S
+
+local cmdbox = Instance.new('TextBox')
+cmdbox.Size = UDim2.fromScale(1, 1)
+cmdbox.BackgroundTransparency = 1
+cmdbox.TextColor3 = Color3.fromRGB(255, 0, 0)
+cmdbox.PlaceholderText = 'type a command (example: (prefix here)fly)'
+cmdbox.Text = ''
+cmdbox.ClearTextOnFocus = false
+cmdbox.Parent = cmdbar2Frame
+
+cmdbox.FocusLost:Connect(function(enterPressed)
+    if not enterPressed then
+        return
+    end
+    local text = cmdbox.Text
+    cmdbox.Text = ''
+    runCommand(text)
+end)
+SendNotification('nekiko4', "neki's admin v11.0 loaded! your prefix: " .. prefix)
 SendNotification('nekiko4', 'thanks for using my script! still WIP.')
-SendNotification('nekiko4', 'according to /amountofcommands, i made ' ..cmds .." commands!")
+SendNotification('nekiko4', 'according to /amountofcommands, i made ' .. cmds .. ' commands!')
