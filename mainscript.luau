@@ -599,6 +599,6 @@ waitconnection = RunService.Heartbeat:Connect(function(dt)
         wait(1)
     end
 end)
-SendNotification('nekiko4', "neki's admin v7.4 loaded! your prefix: "..prefix)
+SendNotification('nekiko4', "neki's admin v10.4 loaded! your prefix: "..prefix)
 SendNotification('nekiko4', 'thanks for using my script! still WIP.')
 SendNotification('nekiko4', 'according to /amountofcommands, i made ' ..cmds .." commands!")
