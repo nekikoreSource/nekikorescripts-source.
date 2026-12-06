@@ -3,6 +3,7 @@ local TeleportService = game:GetService('TeleportService')
 local UIS = game:GetService('UserInputService')
 local StarterGui = game:GetService('StarterGui')
 local RunService = game:GetService('RunService')
+local TextChatService = game:GetService('TextChatService')
 
 local Player = Players.LocalPlayer
 
@@ -97,6 +98,18 @@ local function runCommand(text)
         SendNotification('commandManager', 'used command (' .. alias .. ')')
         task.spawn(callback, Player, text:sub(2))
     end
+end
+
+local lastChatText = ''
+local lastChatTime = 0
+local function handleChat(text)
+    local now = os.clock()
+    if text == lastChatText and now - lastChatTime < 0.5 then
+        return
+    end
+    lastChatText = text
+    lastChatTime = now
+    runCommand(text)
 end
 
 local function addName(player)
@@ -701,7 +714,15 @@ makeCMD('collisionothers', 'collisionothers', function(source, text)
         SendNotification('error', 'already off')
     end
 end)
-Player.Chatted:Connect(runCommand)
+
+Player.Chatted:Connect(handleChat)
+
+TextChatService.MessageReceived:Connect(function(message)
+    local source = message.TextSource
+    if source and source.UserId == Player.UserId then
+        handleChat(message.Text)
+    end
+end)
 
 local cmdbar2S = Instance.new('ScreenGui')
 cmdbar2S.Name = 'CmdBar'
