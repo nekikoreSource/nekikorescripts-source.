@@ -1,3 +1,4 @@
+-- sorry i deleted all the comments because someone said that it makes it look like ai
 local Players = game:GetService('Players')
 local TeleportService = game:GetService('TeleportService')
 local UIS = game:GetService('UserInputService')
