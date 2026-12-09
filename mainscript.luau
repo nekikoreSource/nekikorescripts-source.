@@ -1,4 +1,5 @@
 -- sorry i deleted all the comments because someone said that it makes it look like ai
+-- copyright 2026. nekikoreSource All rights reserved
 local Players = game:GetService('Players')
 local TeleportService = game:GetService('TeleportService')
 local UIS = game:GetService('UserInputService')
