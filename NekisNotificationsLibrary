@@ -1,0 +1,178 @@
+-- copyright © 2026. nekikoreSource. All rights reserved.
+local Players = game:GetService("Players")
+local player = Players.LocalPlayer
+
+local function resolvePicture(picture)
+	if type(picture) == "number" then
+		local ok, content, isReady = pcall(
+			Players.GetUserThumbnailAsync,
+			Players,
+			picture,
+			Enum.ThumbnailType.HeadShot,
+			Enum.ThumbnailSize.Size420x420
+		)
+		if ok and isReady then
+			return content
+		end
+		return nil
+	end
+
+	if type(picture) == "string" and picture ~= "" then
+		if string.match(picture, "^%d+$") then
+			local ok, content, isReady = pcall(
+				Players.GetUserThumbnailAsync,
+				Players,
+				tonumber(picture),
+				Enum.ThumbnailType.HeadShot,
+				Enum.ThumbnailSize.Size420x420
+			)
+			if ok and isReady then
+				return content
+			end
+			return nil
+		end
+		return picture
+	end
+
+	return nil
+end
+
+local function SendNotification(speed, r, g, b, duration, text, title, picture, subtext, titleFont, textFont)
+	assert(type(text) == "string" and text ~= "", "SendNotification requires a non-empty text string")
+
+	r = r or 0
+	g = g or 0
+	b = b or 0
+	speed = speed or 0.4
+	duration = duration or 3
+	titleFont = titleFont or Enum.Font.GothamBold
+	textFont = textFont or Enum.Font.Gotham
+
+	local playerGui = player:WaitForChild("PlayerGui")
+
+	local notibase = Instance.new("ScreenGui")
+	notibase.Name = "NotificationGui"
+	notibase.ResetOnSpawn = false
+	notibase.Parent = playerGui
+
+	local notiframe = Instance.new("Frame")
+	notiframe.Size = UDim2.new(0.4, 0, 0.2, 0)
+	notiframe.Position = UDim2.new(-0.4, 0, 0.05, 0)
+	notiframe.BackgroundColor3 = Color3.fromRGB(r, g, b)
+	notiframe.Visible = true
+	notiframe.Parent = notibase
+
+	local hasPicture = (type(picture) == "number")
+		or (type(picture) == "string" and picture ~= "")
+	local textX = 0.04
+	local textWidth = 0.92
+
+	if hasPicture then
+		local icon = Instance.new("ImageLabel")
+		icon.Name = "Picture"
+		icon.Size = UDim2.new(0.22, 0, 0.76, 0)
+		icon.Position = UDim2.new(0.03, 0, 0.12, 0)
+		icon.BackgroundTransparency = 1
+		icon.ScaleType = Enum.ScaleType.Fit
+		icon.Parent = notiframe
+
+		task.spawn(function()
+			local imageContent = resolvePicture(picture)
+			if imageContent and icon.Parent then
+				icon.Image = imageContent
+			end
+		end)
+
+		textX = 0.28
+		textWidth = 0.69
+	end
+
+	local hasTitle = type(title) == "string" and title ~= ""
+	local hasSubtext = type(subtext) == "string" and subtext ~= ""
+
+	if hasTitle then
+		local titleLabel = Instance.new("TextLabel")
+		titleLabel.Name = "Title"
+		titleLabel.Size = UDim2.new(textWidth, 0, 0.26, 0)
+		titleLabel.Position = UDim2.new(textX, 0, 0.08, 0)
+		titleLabel.BackgroundTransparency = 1
+		titleLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+		titleLabel.Font = titleFont
+		titleLabel.TextScaled = true
+		titleLabel.TextXAlignment = Enum.TextXAlignment.Left
+		titleLabel.Text = title
+		titleLabel.Parent = notiframe
+	end
+
+	local bodyY = hasTitle and 0.36 or 0.12
+	local bodyHeight = 0.76
+	if hasTitle and hasSubtext then
+		bodyHeight = 0.36
+	elseif hasTitle or hasSubtext then
+		bodyHeight = 0.52
+	end
+
+	local textLabel = Instance.new("TextLabel")
+	textLabel.Name = "Text"
+	textLabel.Size = UDim2.new(textWidth, 0, bodyHeight, 0)
+	textLabel.Position = UDim2.new(textX, 0, bodyY, 0)
+	textLabel.BackgroundTransparency = 1
+	textLabel.TextColor3 = Color3.fromRGB(240, 240, 240)
+	textLabel.Font = textFont
+	textLabel.TextScaled = true
+	textLabel.TextWrapped = true
+	textLabel.TextXAlignment = Enum.TextXAlignment.Left
+	textLabel.Text = text
+	textLabel.Parent = notiframe
+
+	if hasSubtext then
+		local subtextLabel = Instance.new("TextLabel")
+		subtextLabel.Name = "Subtext"
+		subtextLabel.Size = UDim2.new(textWidth, 0, 0.18, 0)
+		subtextLabel.Position = UDim2.new(textX, 0, 0.75, 0)
+		subtextLabel.BackgroundTransparency = 1
+		subtextLabel.TextColor3 = Color3.fromRGB(190, 190, 190)
+		subtextLabel.Font = textFont
+		subtextLabel.TextScaled = true
+		subtextLabel.TextXAlignment = Enum.TextXAlignment.Left
+		subtextLabel.Text = subtext
+		subtextLabel.Parent = notiframe
+	end
+
+	notiframe:TweenPosition(
+		UDim2.new(0.05, 0, 0.05, 0),
+		Enum.EasingDirection.Out,
+		Enum.EasingStyle.Quad,
+		speed,
+		true
+	)
+
+	task.delay(duration, function()
+		if not notibase.Parent then return end
+		notiframe:TweenPosition(
+			UDim2.new(-0.4, 0, 0.05, 0),
+			Enum.EasingDirection.In,
+			Enum.EasingStyle.Quad,
+			speed,
+			true
+		)
+		task.wait(speed + 0.05)
+		notibase:Destroy()
+	end)
+end
+local function testnotification()
+    SendNotification(
+	0.4,
+	40,
+	40,
+	45,
+	3,
+	"TEST NOTIFICATION",
+	"-- made by nekiko4 (or korealis) -- ",
+	10127171125,
+	"made by a very noob scripter called korealis on scriptblox",
+	Enum.Font.GothamBold,
+	Enum.Font.Gotham
+    )
+end
+return nekisnotificationslib
