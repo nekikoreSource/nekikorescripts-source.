@@ -4,41 +4,31 @@ local Players = game:GetService("Players")
 local player = Players.LocalPlayer
 
 local function resolvePicture(picture)
+	local userId
 	if type(picture) == "number" then
+		userId = picture
+	elseif type(picture) == "string" and string.match(picture, "^%d+$") then
+		userId = tonumber(picture)
+	elseif type(picture) == "string" and picture ~= "" then
+		return picture
+	end
+
+	if userId then
 		local ok, content, isReady = pcall(
 			Players.GetUserThumbnailAsync,
 			Players,
-			picture,
+			userId,
 			Enum.ThumbnailType.HeadShot,
 			Enum.ThumbnailSize.Size420x420
 		)
 		if ok and isReady then
 			return content
 		end
-		return nil
 	end
-
-	if type(picture) == "string" and picture ~= "" then
-		if string.match(picture, "^%d+$") then
-			local ok, content, isReady = pcall(
-				Players.GetUserThumbnailAsync,
-				Players,
-				tonumber(picture),
-				Enum.ThumbnailType.HeadShot,
-				Enum.ThumbnailSize.Size420x420
-			)
-			if ok and isReady then
-				return content
-			end
-			return nil
-		end
-		return picture
-	end
-
 	return nil
 end
 
-local function SendNotification(speed, r, g, b, duration, text, title, picture, subtext, titleFont, textFont)
+function nekisnotificationslib.SendNotification(speed, r, g, b, duration, text, title, picture, subtext, titleFont, textFont)
 	assert(type(text) == "string" and text ~= "", "SendNotification requires a non-empty text string")
 
 	r = r or 0
@@ -60,7 +50,7 @@ local function SendNotification(speed, r, g, b, duration, text, title, picture, 
 	notiframe.Size = UDim2.new(0.4, 0, 0.2, 0)
 	notiframe.Position = UDim2.new(-0.4, 0, 0.05, 0)
 	notiframe.BackgroundColor3 = Color3.fromRGB(r, g, b)
-	notiframe.Visible = true
+	notiframe.BorderSizePixel = 0
 	notiframe.Parent = notibase
 
 	local hasPicture = (type(picture) == "number")
@@ -161,19 +151,21 @@ local function SendNotification(speed, r, g, b, duration, text, title, picture, 
 		notibase:Destroy()
 	end)
 end
-local function testnotification()
-    SendNotification(
-	0.4,
-	40,
-	40,
-	45,
-	3,
-	"TEST NOTIFICATION",
-	"-- made by nekiko4 (or korealis) -- ",
-	10127171125,
-	"made by a very noob scripter called korealis on scriptblox",
-	Enum.Font.GothamBold,
-	Enum.Font.Gotham
-    )
+
+function nekisnotificationslib.TestNotification()
+	nekisnotificationslib.SendNotification(
+		0.4,
+		40,
+		40,
+		45,
+		3,
+		"TEST NOTIFICATION",
+		"-- made by nekiko4 (or korealis) -- ",
+		"rbxassetid://10127171125",
+		"made by a very noob scripter called korealis on scriptblox",
+		Enum.Font.GothamBold,
+		Enum.Font.Gotham
+	)
 end
+
 return nekisnotificationslib
