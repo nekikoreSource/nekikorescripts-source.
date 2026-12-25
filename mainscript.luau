@@ -1,16 +1,14 @@
--- sorry i deleted all the comments because someone said that it makes it look like ai
 -- copyright 2026. nekikoreSource All rights reserved
 local Players = game:GetService('Players')
 local TeleportService = game:GetService('TeleportService')
 local UIS = game:GetService('UserInputService')
-local StarterGui = game:GetService('StarterGui')
 local RunService = game:GetService('RunService')
 local TextChatService = game:GetService('TextChatService')
 
 local Player = Players.LocalPlayer
 
 local prefix = '/'
-local cmds = 1
+local cmds = 0
 local commands = {}
 local primaryCommands = {}
 local commandalias = {}
@@ -34,14 +32,34 @@ local PosSaved
 local nocollideConnection
 local nocollideParts = {}
 
+local notifications = loadstring(game:HttpGet('https://scriptblox.com/raw/Universal-Script-simple-notifications-243967'))()
+
+local red = {170, 40, 40}
+local green = {40, 140, 60}
+local yellow = {180, 140, 0}
+
+local titleColors = {
+    ['error'] = red,
+    ['nope'] = red,
+    ['already enabled'] = red,
+    ['freeze already on'] = red,
+    ['LOADED COMMAND:'] = green,
+    ['noclip'] = green,
+    ['antifling'] = green,
+    ['nocollision'] = green,
+    ['collision'] = green,
+    ['turned off godmode'] = green,
+    ['position saver'] = green,
+    ['teleported'] = green,
+    ['prefix'] = green,
+    ['yes'] = green,
+    ['userid'] = green,
+    ['discord'] = green,
+}
+
 local function SendNotification(title, text, dur)
-    pcall(function()
-        StarterGui:SetCore('SendNotification', {
-            Title = tostring(title),
-            Text = tostring(text),
-            Duration = tonumber(dur) or 5
-        })
-    end)
+    local color = titleColors[title] or yellow
+    task.spawn(notifications.SendNotification, 0.3, color[1], color[2], color[3], dur or 5, tostring(text), tostring(title))
 end
 
 pcall(function()
@@ -336,21 +354,23 @@ end)
 
 makeCMD('walkspeed', 'walkspeed', function(source, text)
     local speed = tonumber(text:sub(11))
-    if not speed then
-        SendNotification('error', 'use /walkspeed <number>')
+    local hum = Player.Character and Player.Character:FindFirstChildOfClass('Humanoid')
+    if not speed or not hum then
+        SendNotification('error', 'use /walkspeed <number> while alive')
         return
     end
-    Player.Character.Humanoid.WalkSpeed = speed
+    hum.WalkSpeed = speed
 end)
 
 makeCMD('jumppower', 'jumppower', function(source, text)
     local power = tonumber(text:sub(11))
-    if not power then
-        SendNotification('error', 'use /jumppower <number>')
+    local hum = Player.Character and Player.Character:FindFirstChildOfClass('Humanoid')
+    if not power or not hum then
+        SendNotification('error', 'use /jumppower <number> while alive')
         return
     end
-    Player.Character.Humanoid.UseJumpPower = true
-    Player.Character.Humanoid.JumpPower = power
+    hum.UseJumpPower = true
+    hum.JumpPower = power
 end)
 
 makeCMD('commands', 'amountofcommands', function(source, text)
@@ -544,13 +564,17 @@ makeCMD('disableinfjump', 'uninfjump', function(source, text)
 end)
 
 makeCMD('SavePos', 'savepos', function(source, text)
+    if not Player.Character then
+        SendNotification('error', 'character not loaded')
+        return
+    end
     PosSaved = Player.Character:GetPivot()
     SendNotification('position saver', 'saved position, use loadpos to load the position you saved.')
 end)
 
 makeCMD('loadpos', 'loadpos', function(source, text)
-    if not PosSaved then
-        SendNotification('error', 'you do not have any position saved. use savepos first.')
+    if not PosSaved or not Player.Character then
+        SendNotification('error', 'no saved position, or character not loaded.')
         return
     end
     Player.Character:PivotTo(PosSaved)
@@ -607,11 +631,12 @@ end)
 
 makeCMD('clientDMG', 'damage', function(source, text)
     local amount = tonumber(text:sub(8))
-    if not amount then
-        SendNotification('error', 'use damage <number>')
+    local hum = Player.Character and Player.Character:FindFirstChildOfClass('Humanoid')
+    if not amount or not hum then
+        SendNotification('error', 'use damage <number> while alive')
         return
     end
-    Player.Character.Humanoid.Health = Player.Character.Humanoid.Health - amount
+    hum.Health = hum.Health - amount
     SendNotification('damaged', 'damage is on client-side, others might not see if the game has anticheat.')
 end)
 
@@ -715,6 +740,10 @@ makeCMD('collisionothers', 'collisionothers', function(source, text)
     else
         SendNotification('error', 'already off')
     end
+end)
+
+Player.CharacterAdded:Connect(function()
+    godmodeEnabled = false
 end)
 
 Player.Chatted:Connect(handleChat)
