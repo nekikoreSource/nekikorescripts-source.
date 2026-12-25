@@ -3,6 +3,10 @@ local nekisnotificationslib = {}
 local Players = game:GetService("Players")
 local player = Players.LocalPlayer
 
+local MAX_VISIBLE = 5
+local active = {}
+local order = 0
+
 local function resolvePicture(picture)
 	local userId
 	if type(picture) == "number" then
@@ -28,6 +32,41 @@ local function resolvePicture(picture)
 	return nil
 end
 
+local function getContainer()
+	local playerGui = player:WaitForChild("PlayerGui")
+	local gui = playerGui:FindFirstChild("NekiNotificationStack")
+	if gui then
+		return gui.Container
+	end
+
+	gui = Instance.new("ScreenGui")
+	gui.Name = "NekiNotificationStack"
+	gui.ResetOnSpawn = false
+
+	local container = Instance.new("Frame")
+	container.Name = "Container"
+	container.Size = UDim2.new(0.4, 0, 0.9, 0)
+	container.Position = UDim2.new(0.05, 0, 0.05, 0)
+	container.BackgroundTransparency = 1
+	container.Parent = gui
+
+	local layout = Instance.new("UIListLayout")
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Padding = UDim.new(0.01, 0)
+	layout.Parent = container
+
+	gui.Parent = playerGui
+	return container
+end
+
+local function removeNotification(holder)
+	local index = table.find(active, holder)
+	if index then
+		table.remove(active, index)
+	end
+	holder:Destroy()
+end
+
 function nekisnotificationslib.SendNotification(speed, r, g, b, duration, text, title, picture, subtext, titleFont, textFont)
 	assert(type(text) == "string" and text ~= "", "SendNotification requires a non-empty text string")
 
@@ -39,19 +78,26 @@ function nekisnotificationslib.SendNotification(speed, r, g, b, duration, text, 
 	titleFont = titleFont or Enum.Font.GothamBold
 	textFont = textFont or Enum.Font.Gotham
 
-	local playerGui = player:WaitForChild("PlayerGui")
+	local container = getContainer()
 
-	local notibase = Instance.new("ScreenGui")
-	notibase.Name = "NotificationGui"
-	notibase.ResetOnSpawn = false
-	notibase.Parent = playerGui
+	while #active >= MAX_VISIBLE do
+		removeNotification(active[1])
+	end
+
+	order += 1
+	local holder = Instance.new("Frame")
+	holder.Size = UDim2.new(1, 0, 0.13, 0)
+	holder.BackgroundTransparency = 1
+	holder.LayoutOrder = order
+	holder.Parent = container
+	table.insert(active, holder)
 
 	local notiframe = Instance.new("Frame")
-	notiframe.Size = UDim2.new(0.4, 0, 0.2, 0)
-	notiframe.Position = UDim2.new(-0.4, 0, 0.05, 0)
+	notiframe.Size = UDim2.new(1, 0, 1, 0)
+	notiframe.Position = UDim2.new(-1.2, 0, 0, 0)
 	notiframe.BackgroundColor3 = Color3.fromRGB(r, g, b)
 	notiframe.BorderSizePixel = 0
-	notiframe.Parent = notibase
+	notiframe.Parent = holder
 
 	local hasPicture = (type(picture) == "number")
 		or (type(picture) == "string" and picture ~= "")
@@ -131,7 +177,7 @@ function nekisnotificationslib.SendNotification(speed, r, g, b, duration, text, 
 	end
 
 	notiframe:TweenPosition(
-		UDim2.new(0.05, 0, 0.05, 0),
+		UDim2.new(0, 0, 0, 0),
 		Enum.EasingDirection.Out,
 		Enum.EasingStyle.Quad,
 		speed,
@@ -139,16 +185,16 @@ function nekisnotificationslib.SendNotification(speed, r, g, b, duration, text, 
 	)
 
 	task.delay(duration, function()
-		if not notibase.Parent then return end
+		if not holder.Parent then return end
 		notiframe:TweenPosition(
-			UDim2.new(-0.4, 0, 0.05, 0),
+			UDim2.new(-1.2, 0, 0, 0),
 			Enum.EasingDirection.In,
 			Enum.EasingStyle.Quad,
 			speed,
 			true
 		)
 		task.wait(speed + 0.05)
-		notibase:Destroy()
+		removeNotification(holder)
 	end)
 end
 
